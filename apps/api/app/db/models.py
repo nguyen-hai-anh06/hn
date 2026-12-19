@@ -255,3 +255,142 @@ class LookupLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class User(Base):
+    """Tài khoản người dùng tùy chọn (Magic Link / Google OAuth) & phân quyền Admin."""
+
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    display_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    avatar_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    role: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="user", server_default="user"
+    )
+    auth_provider: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="magic_link", server_default="magic_link"
+    )
+    google_sub: Mapped[str | None] = mapped_column(String(128), unique=True, nullable=True)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class MagicLinkToken(Base):
+    """Mã đăng nhập một lần gửi qua email (Magic Link)."""
+
+    __tablename__ = "magic_link_tokens"
+    __table_args__ = (Index("idx_magic_link_tokens_email", "email"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class UserFavorite(Base):
+    """Danh sách loài vật yêu thích đồng bộ đám mây của người dùng."""
+
+    __tablename__ = "user_favorites"
+    __table_args__ = (Index("idx_user_favorites_user_saved", "user_id", text("saved_at DESC")),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    animal_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("animals.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    saved_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    animal: Mapped["Animal"] = relationship(lazy="selectin")
+
+
+class UserHistory(Base):
+    """Lịch sử tra cứu đồng bộ đám mây của người dùng."""
+
+    __tablename__ = "user_history"
+    __table_args__ = (Index("idx_user_history_user_viewed", "user_id", text("viewed_at DESC")),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    animal_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("animals.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    viewed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    animal: Mapped["Animal"] = relationship(lazy="selectin")
+
+
+class AnimalReport(Base):
+    """Báo lỗi hình ảnh/thông tin do người dùng gửi lên cho Admin CMS."""
+
+    __tablename__ = "animal_reports"
+    __table_args__ = (
+        Index("idx_animal_reports_status_created", "status", text("created_at DESC")),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    animal_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("animals.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    reporter_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    reason: Mapped[str] = mapped_column(String(64), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="open", server_default="open"
+    )
+    resolved_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    animal: Mapped["Animal"] = relationship(lazy="selectin")

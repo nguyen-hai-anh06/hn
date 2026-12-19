@@ -1,10 +1,11 @@
 "use client";
 
-import { Dices, History, Moon, Star, Sun } from "lucide-react";
+import { Dices, History, LogIn, LogOut, Moon, ShieldCheck, Star, Sun, WifiOff } from "lucide-react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { HnLogoMark } from "@/components/brand/HnLogoMark";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface AppHeaderProps {
   onRandom: () => void;
@@ -24,10 +25,20 @@ export function AppHeader({
   favoritesCount = 0,
 }: AppHeaderProps) {
   const { resolvedTheme, setTheme } = useTheme();
+  const { user, isAuthenticated, isAdmin, openAuthModal, logout } = useAuth();
   const [mounted, setMounted] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    const updateOnline = () => setIsOffline(typeof navigator !== "undefined" && !navigator.onLine);
+    updateOnline();
+    window.addEventListener("online", updateOnline);
+    window.addEventListener("offline", updateOnline);
+    return () => {
+      window.removeEventListener("online", updateOnline);
+      window.removeEventListener("offline", updateOnline);
+    };
   }, []);
 
   const isDark = mounted && resolvedTheme === "dark";
@@ -92,6 +103,56 @@ export function AppHeader({
               Đã lưu{favoritesCount > 0 ? ` (${favoritesCount})` : ""}
             </span>
           </button>
+
+          {mounted && isOffline && (
+            <span
+              role="status"
+              title="Đang ở chế độ ngoại tuyến"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 text-xs font-medium text-[var(--text-secondary)]"
+            >
+              <WifiOff className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+              <span className="hidden lg:inline">Ngoại tuyến</span>
+            </span>
+          )}
+
+          {mounted && !isAuthenticated && (
+            <button
+              type="button"
+              onClick={openAuthModal}
+              aria-label="Đăng nhập để đồng bộ"
+              title="Đăng nhập đồng bộ đám mây"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-full border border-transparent px-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] sm:px-3"
+            >
+              <LogIn className="h-4 w-4 text-[var(--accent-secondary)]" aria-hidden="true" />
+              <span className="hidden lg:inline">Đăng nhập</span>
+            </button>
+          )}
+
+          {mounted && isAuthenticated && user && (
+            <div className="flex items-center gap-1">
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  aria-label="Mở trang quản trị Admin CMS"
+                  title="Quản trị nội dung & báo lỗi"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full border border-[var(--accent-secondary)]/30 bg-[var(--accent-secondary-soft)]/50 px-2.5 text-xs font-semibold text-[var(--badge-endemic-text)] transition-colors hover:bg-[var(--accent-secondary-soft)] sm:px-3"
+                >
+                  <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="hidden lg:inline">CMS</span>
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={logout}
+                aria-label={`Đăng xuất tài khoản ${user.display_name}`}
+                title={`Đang đăng nhập: ${user.email} (Bấm để đăng xuất)`}
+                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] sm:px-3"
+              >
+                <span className="hidden max-w-[90px] truncate lg:inline">{user.display_name}</span>
+                <LogOut className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+              </button>
+            </div>
+          )}
 
           <button
             type="button"

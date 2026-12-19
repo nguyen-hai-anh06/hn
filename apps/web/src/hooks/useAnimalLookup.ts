@@ -8,6 +8,7 @@ import {
   fetchRandomAnimal,
   lookupAnimal,
 } from "@/lib/api-client";
+import { findOfflineAnimalByQuery, getOfflineAnimalBySlug } from "@/lib/offline-vault";
 import type { InputMethod, LookupResponse, SourceLang } from "@/types/animal";
 
 const DEBOUNCE_MS = 500;
@@ -18,6 +19,7 @@ export interface UseAnimalLookupReturn {
   sourceLang: SourceLang;
   setSourceLang: (lang: SourceLang) => void;
   result: LookupResponse | null;
+  isOfflineResult: boolean;
   isLoading: boolean;
   isSlowLoading: boolean;
   errorMessage: string | null;
@@ -35,6 +37,7 @@ export function useAnimalLookup(
   const [query, setQueryState] = useState<string>(initialResult?.animal?.canonical_name_vi ?? "");
   const [sourceLang, setSourceLang] = useState<SourceLang>("auto");
   const [result, setResult] = useState<LookupResponse | null>(initialResult);
+  const [isOfflineResult, setIsOfflineResult] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isSlowLoading, setIsSlowLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -76,6 +79,7 @@ export function useAnimalLookup(
       lastMethodRef.current = method;
       setIsLoading(true);
       setIsSlowLoading(false);
+      setIsOfflineResult(false);
       setErrorMessage(null);
 
       if (slowTimerRef.current) {
@@ -88,9 +92,36 @@ export function useAnimalLookup(
       const cacheKey = ["animal-lookup", lang, cleaned.toLowerCase()];
 
       try {
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          const offlineAnimal = await findOfflineAnimalByQuery(cleaned);
+          if (offlineAnimal) {
+            setResult({
+              result_type: offlineAnimal.entity_type,
+              query: cleaned,
+              detected_lang: "vi",
+              cache_hit: true,
+              animal: offlineAnimal,
+            });
+            setIsOfflineResult(true);
+            return;
+          }
+          const memCached = queryClient.getQueryData<LookupResponse>(cacheKey);
+          if (memCached) {
+            setResult(memCached);
+            setIsOfflineResult(true);
+            return;
+          }
+          throw new ApiClientError(
+            "Bạn đang ngoại tuyến và loài này chưa được lưu sẵn trong mục Đã lưu.",
+            "NETWORK_ERROR",
+            0
+          );
+        }
+
         const cached = queryClient.getQueryData<LookupResponse>(cacheKey);
         if (cached) {
           setResult(cached);
+          setIsOfflineResult(false);
           setIsLoading(false);
           setIsSlowLoading(false);
           if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
@@ -104,10 +135,29 @@ export function useAnimalLookup(
         if (controller.signal.aborted) return;
 
         queryClient.setQueryData(cacheKey, data);
+        setIsOfflineResult(false);
         setResult(data);
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") {
           return;
+        }
+        const isNetworkFailure =
+          (err instanceof ApiClientError && err.code === "NETWORK_ERROR") ||
+          (typeof navigator !== "undefined" && navigator.onLine === false);
+        if (isNetworkFailure) {
+          const offlineAnimal = await findOfflineAnimalByQuery(cleaned);
+          if (offlineAnimal) {
+            setResult({
+              result_type: offlineAnimal.entity_type,
+              query: cleaned,
+              detected_lang: "vi",
+              cache_hit: true,
+              animal: offlineAnimal,
+            });
+            setIsOfflineResult(true);
+            setErrorMessage(null);
+            return;
+          }
         }
         const msg =
           err instanceof ApiClientError
@@ -203,15 +253,35 @@ export function useAnimalLookup(
 
       setIsLoading(true);
       setIsSlowLoading(false);
+      setIsOfflineResult(false);
       setErrorMessage(null);
 
       try {
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          const offlineAnimal = await getOfflineAnimalBySlug(slug);
+          if (offlineAnimal) {
+            suppressAutoDebounceRef.current = true;
+            setQueryState(offlineAnimal.canonical_name_vi);
+            lastSubmittedRef.current = `${sourceLang}:${offlineAnimal.canonical_name_vi.toLowerCase()}`;
+            setIsOfflineResult(true);
+            setResult({
+              result_type: offlineAnimal.entity_type,
+              query: offlineAnimal.canonical_name_vi,
+              detected_lang: "vi",
+              cache_hit: true,
+              animal: offlineAnimal,
+            });
+            return;
+          }
+        }
+
         const animal = await fetchAnimalBySlug(slug, controller.signal);
         if (controller.signal.aborted) return;
 
         suppressAutoDebounceRef.current = true;
         setQueryState(animal.canonical_name_vi);
         lastSubmittedRef.current = `${sourceLang}:${animal.canonical_name_vi.toLowerCase()}`;
+        setIsOfflineResult(false);
         setResult({
           result_type: animal.entity_type,
           query: animal.canonical_name_vi,
@@ -221,6 +291,27 @@ export function useAnimalLookup(
         });
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
+        const isNetworkFailure =
+          (err instanceof ApiClientError && err.code === "NETWORK_ERROR") ||
+          (typeof navigator !== "undefined" && navigator.onLine === false);
+        if (isNetworkFailure) {
+          const offlineAnimal = await getOfflineAnimalBySlug(slug);
+          if (offlineAnimal) {
+            suppressAutoDebounceRef.current = true;
+            setQueryState(offlineAnimal.canonical_name_vi);
+            lastSubmittedRef.current = `${sourceLang}:${offlineAnimal.canonical_name_vi.toLowerCase()}`;
+            setIsOfflineResult(true);
+            setResult({
+              result_type: offlineAnimal.entity_type,
+              query: offlineAnimal.canonical_name_vi,
+              detected_lang: "vi",
+              cache_hit: true,
+              animal: offlineAnimal,
+            });
+            setErrorMessage(null);
+            return;
+          }
+        }
         const msg =
           err instanceof ApiClientError ? err.message : "Không thể tải thông tin loài vật lúc này.";
         setErrorMessage(msg);
@@ -273,6 +364,7 @@ export function useAnimalLookup(
     lastSubmittedRef.current = "";
     setQueryState("");
     setResult(null);
+    setIsOfflineResult(false);
     setErrorMessage(null);
     setIsLoading(false);
     setIsSlowLoading(false);
@@ -294,6 +386,7 @@ export function useAnimalLookup(
     sourceLang,
     setSourceLang,
     result,
+    isOfflineResult,
     isLoading,
     isSlowLoading,
     errorMessage,

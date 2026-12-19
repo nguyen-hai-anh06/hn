@@ -7,8 +7,8 @@ import httpx
 from app.providers.media.inaturalist import INaturalistMediaProvider
 from app.providers.media.storage import (
     CollectedMediaItem,
-    ExternalUrlStorageAdapter,
     MediaStorageAdapter,
+    get_media_storage_adapter,
 )
 from app.providers.media.unsplash import UnsplashMediaProvider
 from app.providers.media.wikimedia import WikimediaMediaProvider
@@ -44,7 +44,7 @@ class MediaService:
         self._inaturalist = inaturalist or INaturalistMediaProvider()
         self._unsplash = unsplash or UnsplashMediaProvider()
         self._xenocanto = xenocanto or XenoCantoMediaProvider()
-        self._storage = storage or ExternalUrlStorageAdapter()
+        self._storage = storage or get_media_storage_adapter()
 
     async def _with_timeout(self, coro, label: str) -> list[CollectedMediaItem]:
         try:

@@ -628,3 +628,32 @@ Kiến trúc v1.0 đã đặt sẵn 3 điểm nối sạch cho giai đoạn mở
 1. **Image Mirroring (`MediaStorageAdapter`):** Nâng cấp từ lưu URL nguồn sang tự động tải & nén ảnh WebP đẩy lên Cloudflare R2/S3 để loại bỏ hoàn toàn rủi ro dead-link.
 2. **Tài khoản & Đồng bộ (`users`, `user_favorites`, `user_history`):** Bổ sung Auth (NextAuth/Clerk hoặc FastAPI JWT + Google OAuth) và hàm hợp nhất dữ liệu từ `localStorage` lên PostgreSQL khi người dùng đăng nhập lần đầu.
 3. **Đa nhà cung cấp AI (`AIProvider`):** Dễ dàng bật cơ chế fallback tự động từ Gemini sang OpenAI/Groq nếu một nhà cung cấp gặp sự cố tạm thời.
+
+---
+
+## 11. Kiến trúc Mở rộng Phase 6 (v2.0 — Post-MVP)
+
+Phần này đặc tả chi tiết DB schema, API contract và kiến trúc cho Phase 6 đã được phê duyệt:
+
+### 11.1. Image Mirroring Cloudflare R2 & Media Verification (`P6-T1`)
+- **`CloudflareR2StorageAdapter` (`MediaStorageAdapter`):** Tải ảnh gốc (`<= 15 MB`), nén song song bản full (`max 1400px`, WebP) và thumbnail (`max 420px`, WebP) bằng `Pillow`, upload S3-compatible lên Cloudflare R2 qua `boto3`. Khi chưa cấu hình R2 hoặc tải/upload lỗi, fallback an toàn giữ URL gốc.
+- **`scripts/verify_media_links.py`:** Script kiểm tra `HEAD`/`Range GET` các `animal_media` đang `is_verified = true`, đánh dấu `is_verified = false` khi hỏng và tự động gọi `MediaService` bổ sung ảnh thay thế + cập nhật `primary_image_url` + xóa cache Redis `hn:animal:{slug}`.
+
+### 11.2. Tài khoản, Đồng bộ Đa thiết bị & Admin CMS (`P6-T2`, `P6-T3`)
+- **Bảng DB bổ sung (Alembic `0002_phase6_v2_tables`):**
+  - `users` (`id`, `email` UK, `display_name`, `avatar_url`, `role` in `{"user","admin"}`, `auth_provider`, `google_sub` UK, `is_active`, `created_at`, `last_login_at`).
+  - `magic_link_tokens` (`id`, `email`, `token_hash` UK, `expires_at`, `used_at`, `created_at`).
+  - `user_favorites` (`user_id` PK/FK, `animal_id` PK/FK, `saved_at`).
+  - `user_history` (`user_id` PK/FK, `animal_id` PK/FK, `viewed_at`).
+  - `animal_reports` (`id`, `animal_id` FK, `reporter_user_id` FK nullable, `reason` in `{"broken_image","wrong_image","wrong_info","other"}`, `note`, `status` in `{"open","resolved","dismissed"}`, `resolved_by_user_id`, `resolved_at`, `created_at`).
+- **Auth API (`/api/v1/auth/*`):** JWT Bearer (`PyJWT` HS256), Magic Link (`POST /auth/magic-link`, `POST /auth/verify`), Google OAuth (`POST /auth/google`), hồ sơ hiện tại (`GET /auth/me`). Tự gán `role="admin"` nếu email thuộc `ADMIN_EMAILS`.
+- **Vault Sync API (`/api/v1/vault/*`):**
+  - `POST /api/v1/vault/sync`: hợp nhất Lịch sử (`<= 50`) & Yêu thích (`<= 200`) từ `localStorage` lên PostgreSQL không mất dữ liệu cũ.
+  - `GET /api/v1/vault`, `POST/DELETE /api/v1/vault/favorites/{slug}`, `POST/DELETE /api/v1/vault/history/{slug}`, `DELETE /api/v1/vault/history`.
+- **Report & Admin CMS API (`/api/v1/animals/{slug}/report`, `/api/v1/admin/*`):**
+  - Người dùng gửi báo lỗi qua `POST /api/v1/animals/{slug}/report` (công khai, có rate limit).
+  - Admin CMS (`/admin` Frontend + `/api/v1/admin/*` bảo vệ bằng `role == "admin"`): duyệt & xử lý `animal_reports`, tìm/thêm loài đặc hữu mới, chỉnh sửa mô tả/aliases/badges/ảnh chính và tự động xóa sạch khóa Redis (`hn:animal:{slug}`, `hn:lookup:*`, `hn:suggest:*`, `hn:featured:*`).
+
+### 11.3. PWA Offline Mode & Multi-Provider AI Fallback (`P6-T4`)
+- **AI Fallback (`ResilientAIProvider`):** Triển khai `OpenAICompatibleAIProvider` cho **OpenAI** (`gpt-4o-mini` + `gpt-4o-mini-transcribe`) và **Groq** (`llama-3.3-70b-versatile` + `whisper-large-v3`) bằng `httpx`. `ResilientAIProvider` tích hợp Circuit Breaker (`AI_CIRCUIT_BREAKER_THRESHOLD`, cooldown `60s`) tự động chuyển sang provider dự phòng khi Gemini gặp lỗi `429`/`5xx`/timeout liên tiếp.
+- **PWA Offline:** Web App Manifest (`/manifest.webmanifest`), icon triện `hn` (`192px`, `512px`, Apple `180px`), `public/sw.js` + `IndexedDB` (`hn-offline-db`) & `Cache Storage` (`hn-offline-media-v1`) tự động lưu offline JSON + ảnh của các loài **Đã lưu**.

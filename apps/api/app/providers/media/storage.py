@@ -33,3 +33,14 @@ class ExternalUrlStorageAdapter(MediaStorageAdapter):
 
     async def store(self, item: CollectedMediaItem, slug: str) -> CollectedMediaItem:
         return item
+
+
+def get_media_storage_adapter() -> MediaStorageAdapter:
+    """Chọn CloudflareR2StorageAdapter nếu đã cấu hình đủ R2, ngược lại giữ ExternalUrl."""
+    from app.core.config import get_settings
+    from app.providers.media.r2_storage import CloudflareR2StorageAdapter
+
+    settings = get_settings()
+    if settings.is_r2_ready:
+        return CloudflareR2StorageAdapter(settings=settings)
+    return ExternalUrlStorageAdapter()

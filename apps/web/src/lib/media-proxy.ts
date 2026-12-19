@@ -8,8 +8,18 @@ export const ALLOWED_MEDIA_HOSTS = new Set<string>([
   "images.pexels.com",
 ]);
 
+function getConfiguredR2Host(): string | null {
+  const raw = process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL;
+  if (!raw) return null;
+  try {
+    return new URL(raw).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Kiểm tra URL ảnh có thuộc danh sách domain nguồn mở được phép hay không (chống SSRF).
+ * Kiểm tra URL ảnh có thuộc danh sách domain nguồn mở / R2 CDN được phép hay không (chống SSRF).
  */
 export function isAllowedMediaUrl(rawUrl: string): boolean {
   try {
@@ -17,7 +27,11 @@ export function isAllowedMediaUrl(rawUrl: string): boolean {
     if (parsed.protocol !== "https:") return false;
     if (parsed.username || parsed.password) return false;
     if (parsed.port && parsed.port !== "443") return false;
-    return ALLOWED_MEDIA_HOSTS.has(parsed.hostname.toLowerCase());
+    const host = parsed.hostname.toLowerCase();
+    if (ALLOWED_MEDIA_HOSTS.has(host)) return true;
+    if (host.endsWith(".r2.dev")) return true;
+    const r2Host = getConfiguredR2Host();
+    return Boolean(r2Host && host === r2Host);
   } catch {
     return false;
   }

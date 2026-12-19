@@ -24,6 +24,10 @@ const ShareModal = dynamic(
   () => import("@/components/share/ShareModal").then((mod) => mod.ShareModal),
   { ssr: false }
 );
+const ReportAnimalModal = dynamic(
+  () => import("@/components/result/ReportAnimalModal").then((mod) => mod.ReportAnimalModal),
+  { ssr: false }
+);
 
 interface WorkspaceShellProps {
   initialResult?: LookupResponse | null;
@@ -37,6 +41,7 @@ export function WorkspaceShell({ initialResult = null }: WorkspaceShellProps) {
   const [isVaultOpen, setIsVaultOpen] = useState(false);
   const [vaultTab, setVaultTab] = useState<VaultTab>("history");
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isReportOpen, setIsReportOpen] = useState(false);
   const [suggestEnabled, setSuggestEnabled] = useState(false);
 
   const {
@@ -45,6 +50,7 @@ export function WorkspaceShell({ initialResult = null }: WorkspaceShellProps) {
     sourceLang,
     setSourceLang,
     result,
+    isOfflineResult,
     isLoading,
     isSlowLoading,
     errorMessage,
@@ -136,6 +142,7 @@ export function WorkspaceShell({ initialResult = null }: WorkspaceShellProps) {
       closeSuggest();
       setIsVaultOpen(false);
       setIsShareOpen(false);
+      setIsReportOpen(false);
     }, [closeSuggest]),
   });
 
@@ -233,8 +240,10 @@ export function WorkspaceShell({ initialResult = null }: WorkspaceShellProps) {
               onRetry={() => void retryLast()}
               onSelectSuggestion={handleSelectProgrammatic}
               isFavorite={isFavorite(activeAnimal?.slug)}
+              isOfflineResult={isOfflineResult}
               onToggleFavorite={activeAnimal ? () => toggleFavorite(activeAnimal) : undefined}
               onOpenShare={activeAnimal ? () => setIsShareOpen(true) : undefined}
+              onOpenReport={activeAnimal ? () => setIsReportOpen(true) : undefined}
             />
           </div>
         </div>
@@ -264,6 +273,15 @@ export function WorkspaceShell({ initialResult = null }: WorkspaceShellProps) {
           isOpen={isShareOpen}
           animal={activeAnimal}
           onClose={() => setIsShareOpen(false)}
+        />
+      )}
+
+      {isReportOpen && (
+        <ReportAnimalModal
+          isOpen={isReportOpen}
+          animalSlug={activeAnimal?.slug ?? null}
+          animalName={activeAnimal?.canonical_name_vi ?? null}
+          onClose={() => setIsReportOpen(false)}
         />
       )}
     </div>

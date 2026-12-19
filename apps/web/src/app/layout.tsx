@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, JetBrains_Mono, Lora } from "next/font/google";
 import { GiayDoGrainOverlay } from "@/components/brand/GiayDoGrainOverlay";
 import { AppProviders } from "@/components/providers/AppProviders";
@@ -26,10 +26,32 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FAF6EE" },
+    { media: "(prefers-color-scheme: dark)", color: "#151210" },
+  ],
+};
+
 export const metadata: Metadata = {
   title: "hn — Gọi tên, thấy muôn loài",
   description:
     "Dịch tên loài vật thành hình ảnh thực tế và mô tả ngắn phong cách Đương đại Việt Nam.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "hn",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 export default function RootLayout({

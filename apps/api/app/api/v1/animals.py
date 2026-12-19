@@ -2,7 +2,9 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.rate_limit import rate_limit_lookup, rate_limit_suggest
+from app.core.auth import get_optional_current_user
+from app.core.rate_limit import rate_limit_lookup, rate_limit_report, rate_limit_suggest
+from app.db.models import User
 from app.db.session import get_db
 from app.providers.ai.base import AIProvider
 from app.providers.ai.factory import get_ai_provider
@@ -13,6 +15,8 @@ from app.schemas.animal import (
     LookupResponse,
     SuggestResponse,
 )
+from app.schemas.v2 import AnimalReportCreateRequest, AnimalReportCreateResponse
+from app.services.admin_service import create_animal_report
 from app.services.lookup_service import AnimalLookupService
 from app.services.media_service import MediaService
 from app.services.suggest_service import SuggestService
@@ -110,3 +114,18 @@ async def get_animal_by_slug(
     """Lấy hồ sơ chi tiết của một loài vật theo slug (cho trang chia sẻ /animal/[slug])."""
     redis = get_redis_from_request(request)
     return await service.get_by_slug(db=db, redis=redis, slug=slug)
+
+
+@router.post(
+    "/{slug}/report",
+    response_model=AnimalReportCreateResponse,
+    dependencies=[Depends(rate_limit_report)],
+)
+async def report_animal_issue(
+    slug: str,
+    payload: AnimalReportCreateRequest,
+    db: AsyncSession = Depends(get_db),
+    reporter: User | None = Depends(get_optional_current_user),
+) -> AnimalReportCreateResponse:
+    """Gửi báo lỗi ảnh hỏng hoặc sai thông tin loài vật tới Admin CMS."""
+    return await create_animal_report(db=db, slug=slug, payload=payload, reporter=reporter)

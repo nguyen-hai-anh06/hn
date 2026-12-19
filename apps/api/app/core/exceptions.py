@@ -106,6 +106,41 @@ class UpstreamServiceError(AppException):
         )
 
 
+class UnauthorizedError(AppException):
+    """Lỗi chưa xác thực hoặc token không hợp lệ."""
+
+    def __init__(
+        self,
+        message_vi: str = "Vui lòng đăng nhập để thực hiện thao tác này.",
+        code: str = "UNAUTHORIZED",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            code=code,
+            message_vi=message_vi,
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            details=details,
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+class ForbiddenError(AppException):
+    """Lỗi không đủ quyền truy cập tài nguyên."""
+
+    def __init__(
+        self,
+        message_vi: str = "Bạn không có quyền quản trị cho thao tác này.",
+        code: str = "FORBIDDEN",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            code=code,
+            message_vi=message_vi,
+            status_code=status.HTTP_403_FORBIDDEN,
+            details=details,
+        )
+
+
 def build_error_envelope(
     code: str,
     message_vi: str,

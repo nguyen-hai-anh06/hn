@@ -1,7 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import type { AnimalDetail, EntityType } from "@/types/animal";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  clearCloudHistory,
+  removeCloudFavorite,
+  removeCloudHistoryItem,
+  syncCloudVault,
+  upsertCloudFavorite,
+  upsertCloudHistory,
+} from "@/lib/api-client";
+import { cacheOfflineAnimal, removeOfflineAnimal } from "@/lib/offline-vault";
+import type { AnimalDetail, EntityType, VaultSyncItemResponse } from "@/types/animal";
 
 export const VAULT_STORAGE_KEY = "hn:vault:v1";
 export const MAX_HISTORY_ITEMS = 50;
@@ -115,6 +125,7 @@ export interface UseLocalVaultReturn {
   history: VaultItem[];
   favorites: VaultItem[];
   isHydrated: boolean;
+  isSyncingCloud: boolean;
   isFavorite: (slug: string | null | undefined) => boolean;
   addHistory: (animal: AnimalDetail) => void;
   toggleFavorite: (animal: AnimalDetail) => boolean;
@@ -123,9 +134,24 @@ export interface UseLocalVaultReturn {
   clearHistory: () => void;
 }
 
+function mapCloudItems(items: VaultSyncItemResponse[], limit: number): VaultItem[] {
+  return items.slice(0, limit).map((item) => ({
+    slug: item.slug,
+    canonical_name_vi: item.canonical_name_vi,
+    english_name: item.english_name,
+    scientific_name: item.scientific_name,
+    thumbnail_url: item.thumbnail_url,
+    entity_type: item.entity_type,
+    saved_at: item.saved_at,
+  }));
+}
+
 export function useLocalVault(): UseLocalVaultReturn {
+  const { accessToken } = useAuth();
   const [vault, setVault] = useState<StoredVaultState>(EMPTY_VAULT);
   const [isHydrated, setIsHydrated] = useState(false);
+  const [isSyncingCloud, setIsSyncingCloud] = useState(false);
+  const syncedTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
     setVault(readVaultFromStorage());
@@ -148,6 +174,47 @@ export function useLocalVault(): UseLocalVaultReturn {
     });
   }, []);
 
+  // Tự động đồng bộ 2 chiều với PostgreSQL khi người dùng đăng nhập
+  useEffect(() => {
+    if (!isHydrated || !accessToken) {
+      if (!accessToken) {
+        syncedTokenRef.current = null;
+      }
+      return;
+    }
+    if (syncedTokenRef.current === accessToken) return;
+    syncedTokenRef.current = accessToken;
+
+    let cancelled = false;
+    setIsSyncingCloud(true);
+
+    const snapshot = readVaultFromStorage();
+    void syncCloudVault(accessToken, {
+      history: snapshot.history.map((item) => ({ slug: item.slug, saved_at: item.saved_at })),
+      favorites: snapshot.favorites.map((item) => ({ slug: item.slug, saved_at: item.saved_at })),
+    })
+      .then((cloudState) => {
+        if (cancelled) return;
+        const merged: StoredVaultState = {
+          schemaVersion: 1,
+          history: mapCloudItems(cloudState.history, MAX_HISTORY_ITEMS),
+          favorites: mapCloudItems(cloudState.favorites, MAX_FAVORITE_ITEMS),
+        };
+        setVault(merged);
+        writeVaultToStorage(merged);
+      })
+      .catch(() => {
+        // Giữ nguyên dữ liệu cục bộ nếu mạng gián đoạn
+      })
+      .finally(() => {
+        if (!cancelled) setIsSyncingCloud(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken, isHydrated]);
+
   const addHistory = useCallback(
     (animal: AnimalDetail) => {
       if (animal.entity_type === "non_animal") return;
@@ -159,8 +226,11 @@ export function useLocalVault(): UseLocalVaultReturn {
           history: [item, ...filtered].slice(0, MAX_HISTORY_ITEMS),
         };
       });
+      if (accessToken) {
+        void upsertCloudHistory(accessToken, item.slug).catch(() => undefined);
+      }
     },
-    [updateVault]
+    [accessToken, updateVault]
   );
 
   const toggleFavorite = useCallback(
@@ -182,9 +252,21 @@ export function useLocalVault(): UseLocalVaultReturn {
           favorites: [item, ...prev.favorites].slice(0, MAX_FAVORITE_ITEMS),
         };
       });
+
+      if (savedAfter) {
+        void cacheOfflineAnimal(animal);
+        if (accessToken) {
+          void upsertCloudFavorite(accessToken, animal.slug).catch(() => undefined);
+        }
+      } else {
+        void removeOfflineAnimal(animal.slug);
+        if (accessToken) {
+          void removeCloudFavorite(accessToken, animal.slug).catch(() => undefined);
+        }
+      }
       return savedAfter;
     },
-    [updateVault]
+    [accessToken, updateVault]
   );
 
   const removeHistoryItem = useCallback(
@@ -193,8 +275,11 @@ export function useLocalVault(): UseLocalVaultReturn {
         ...prev,
         history: prev.history.filter((x) => x.slug !== slug),
       }));
+      if (accessToken) {
+        void removeCloudHistoryItem(accessToken, slug).catch(() => undefined);
+      }
     },
-    [updateVault]
+    [accessToken, updateVault]
   );
 
   const removeFavoriteItem = useCallback(
@@ -203,8 +288,12 @@ export function useLocalVault(): UseLocalVaultReturn {
         ...prev,
         favorites: prev.favorites.filter((x) => x.slug !== slug),
       }));
+      void removeOfflineAnimal(slug);
+      if (accessToken) {
+        void removeCloudFavorite(accessToken, slug).catch(() => undefined);
+      }
     },
-    [updateVault]
+    [accessToken, updateVault]
   );
 
   const clearHistory = useCallback(() => {
@@ -212,7 +301,10 @@ export function useLocalVault(): UseLocalVaultReturn {
       ...prev,
       history: [],
     }));
-  }, [updateVault]);
+    if (accessToken) {
+      void clearCloudHistory(accessToken).catch(() => undefined);
+    }
+  }, [accessToken, updateVault]);
 
   const isFavorite = useCallback(
     (slug: string | null | undefined): boolean => {
@@ -226,6 +318,7 @@ export function useLocalVault(): UseLocalVaultReturn {
     history: vault.history,
     favorites: vault.favorites,
     isHydrated,
+    isSyncingCloud,
     isFavorite,
     addHistory,
     toggleFavorite,

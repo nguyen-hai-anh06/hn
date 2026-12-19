@@ -261,26 +261,26 @@ flowchart LR
 
 #### `P6-T1` — Image Mirroring (Cloudflare R2 / S3) & Cron Kiểm tra Ảnh hỏng *(~2 ngày)*
 - [ ] `P6-T1.1` Thiết lập bucket Cloudflare R2 (hoặc S3) kèm Public Custom Domain CDN.
-- [ ] `P6-T1.2` Triển khai `CloudflareR2StorageAdapter` thực thi `MediaStorageAdapter`: tải ảnh từ nguồn mở, tối ưu/nén định dạng WebP (thumb + full) và lưu URL CDN vào `animal_media`.
-- [ ] `P6-T1.3` Viết script `apps/api/scripts/verify_media_links.py` định kỳ gửi `HEAD` check URL ảnh, đánh dấu `is_verified = false` và tự tìm ảnh thay thế nếu phát hiện link hỏng.
+- [x] `P6-T1.2` Triển khai `CloudflareR2StorageAdapter` thực thi `MediaStorageAdapter`: tải ảnh từ nguồn mở, tối ưu/nén định dạng WebP (thumb + full) và lưu URL CDN vào `animal_media`.
+- [x] `P6-T1.3` Viết script `apps/api/scripts/verify_media_links.py` định kỳ gửi `HEAD` check URL ảnh, đánh dấu `is_verified = false` và tự tìm ảnh thay thế nếu phát hiện link hỏng.
 - [ ] `P6-T1.4` **[Verify]** Tỷ lệ lỗi tải ảnh trên production `< 0.1%`, ảnh mới tự động xuất hiện trên bucket R2.
 
 #### `P6-T2` — Tài khoản Người dùng (Tùy chọn) & Đồng bộ Đa thiết bị *(~3–4 ngày)*
-- [ ] `P6-T2.1` Thêm migration DB cho bảng `users`, `user_favorites`, `user_history`.
-- [ ] `P6-T2.2` Tích hợp đăng nhập tùy chọn (Google OAuth / Magic Link) giữ nguyên nguyên tắc không ép đăng nhập cho khách vãng lai.
-- [ ] `P6-T2.3` Xây dựng API đồng bộ `POST /api/v1/vault/sync` tự động hợp nhất Lịch sử & Yêu thích từ `localStorage` lên PostgreSQL ở lần đăng nhập đầu tiên.
+- [x] `P6-T2.1` Thêm migration DB cho bảng `users`, `user_favorites`, `user_history`.
+- [x] `P6-T2.2` Tích hợp đăng nhập tùy chọn (Google OAuth / Magic Link) giữ nguyên nguyên tắc không ép đăng nhập cho khách vãng lai.
+- [x] `P6-T2.3` Xây dựng API đồng bộ `POST /api/v1/vault/sync` tự động hợp nhất Lịch sử & Yêu thích từ `localStorage` lên PostgreSQL ở lần đăng nhập đầu tiên.
 - [ ] `P6-T2.4` **[Verify]** Đăng nhập cùng tài khoản trên máy tính và điện thoại thấy chung bộ Yêu thích & Lịch sử mà không mất dữ liệu cũ cục bộ.
 
 #### `P6-T3` — Trang Quản trị (Admin CMS) & Nút Báo lỗi từ Người dùng *(~3 ngày)*
-- [ ] `P6-T3.1` Thêm bảng `animal_reports` và endpoint `POST /api/v1/animals/{slug}/report` cho nút nhỏ *"Báo lỗi ảnh/thông tin"* ở chân thẻ kết quả.
-- [ ] `P6-T3.2` Xây dựng trang `/admin` (bảo vệ bằng quyền Admin): xem danh sách báo lỗi, sửa mô tả/tên vùng miền, ghim ảnh chính mới và thêm nhanh loài đặc hữu Việt Nam.
-- [ ] `P6-T3.3` Tự động xóa khóa Redis (`hn:animal:{slug}` và các khóa `hn:lookup:*` liên quan) ngay khi Admin lưu chỉnh sửa.
+- [x] `P6-T3.1` Thêm bảng `animal_reports` và endpoint `POST /api/v1/animals/{slug}/report` cho nút nhỏ *"Báo lỗi ảnh/thông tin"* ở chân thẻ kết quả.
+- [x] `P6-T3.2` Xây dựng trang `/admin` (bảo vệ bằng quyền Admin): xem danh sách báo lỗi, sửa mô tả/tên vùng miền, ghim ảnh chính mới và thêm nhanh loài đặc hữu Việt Nam.
+- [x] `P6-T3.3` Tự động xóa khóa Redis (`hn:animal:{slug}` và các khóa `hn:lookup:*` liên quan) ngay khi Admin lưu chỉnh sửa.
 - [ ] `P6-T3.4` **[Verify]** Sửa mô tả 1 loài trên Admin và kiểm chứng giao diện người dùng cập nhật ngay sau `< 5 giây`.
 
 #### `P6-T4` — PWA Offline Mode & Multi-Provider AI Fallback *(~2–3 ngày)*
-- [ ] `P6-T4.1` Thêm Web App Manifest (`manifest.webmanifest`, icon dấu triện `hn` đủ kích thước) và Service Worker cho phép cài `hn` lên màn hình chính điện thoại.
-- [ ] `P6-T4.2` Cache dữ liệu & ảnh của các loài trong mục **Đã lưu** vào Cache Storage/IndexedDB để xem lại khi mất mạng.
-- [ ] `P6-T4.3` Hoàn thiện `OpenAIProvider` / `GroqProvider` và cấu hình tự động failover trong `AIProvider` factory khi Gemini API gặp lỗi `429`/`5xx` liên tiếp.
+- [x] `P6-T4.1` Thêm Web App Manifest (`manifest.webmanifest`, icon dấu triện `hn` đủ kích thước) và Service Worker cho phép cài `hn` lên màn hình chính điện thoại.
+- [x] `P6-T4.2` Cache dữ liệu & ảnh của các loài trong mục **Đã lưu** vào Cache Storage/IndexedDB để xem lại khi mất mạng.
+- [x] `P6-T4.3` Hoàn thiện `OpenAIProvider` / `GroqProvider` và cấu hình tự động failover trong `AIProvider` factory khi Gemini API gặp lỗi `429`/`5xx` liên tiếp.
 - [ ] `P6-T4.4` **[Verify]** Cài được PWA trên Android/iOS, bật chế độ máy bay vẫn xem được loài Đã lưu; giả lập lỗi Gemini hệ thống tự động chuyển provider dự phòng thành công.
 
 ---

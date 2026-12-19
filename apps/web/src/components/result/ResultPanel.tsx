@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Compass, Dices, Leaf, RefreshCw, Share2, Star } from "lucide-react";
+import { AlertCircle, Compass, Dices, Flag, Leaf, RefreshCw, Share2, Star } from "lucide-react";
 import { EmptyStateIllustration } from "@/components/brand/EmptyStateIllustration";
 import { AnimalGallery } from "@/components/result/AnimalGallery";
 import { AnimalInfoSection } from "@/components/result/AnimalInfoSection";
@@ -16,8 +16,10 @@ interface ResultPanelProps {
   onSelectSuggestion: (name: string, method: InputMethod) => void;
   audioSlot?: React.ReactNode;
   isFavorite?: boolean;
+  isOfflineResult?: boolean;
   onToggleFavorite?: () => void;
   onOpenShare?: () => void;
+  onOpenReport?: () => void;
 }
 
 export function ResultPanel({
@@ -30,8 +32,10 @@ export function ResultPanel({
   onSelectSuggestion,
   audioSlot,
   isFavorite = false,
+  isOfflineResult = false,
   onToggleFavorite,
   onOpenShare,
+  onOpenReport,
 }: ResultPanelProps) {
   const animal = result?.animal ?? null;
 
@@ -45,9 +49,14 @@ export function ResultPanel({
       <div className="flex items-center justify-between gap-2 border-b border-[var(--border-default)] px-4 py-2.5 sm:px-5">
         <div className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-[var(--text-secondary)]">
           <span className="truncate">Hình ảnh &amp; Mô tả (Tiếng Việt)</span>
-          {result?.cache_hit && (
+          {result?.cache_hit && !isOfflineResult && (
             <span className="shrink-0 whitespace-nowrap rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--text-muted)]">
               Tức thì
+            </span>
+          )}
+          {isOfflineResult && (
+            <span className="shrink-0 whitespace-nowrap rounded-md bg-[var(--accent-secondary-soft)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--badge-endemic-text)]">
+              Ngoại tuyến
             </span>
           )}
         </div>
@@ -197,6 +206,19 @@ export function ResultPanel({
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {onOpenReport && (
+              <div className="mt-4 flex justify-end border-t border-[var(--border-default)]/70 pt-3">
+                <button
+                  type="button"
+                  onClick={onOpenReport}
+                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                >
+                  <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Báo lỗi ảnh / thông tin</span>
+                </button>
               </div>
             )}
           </div>

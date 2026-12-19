@@ -98,3 +98,5 @@ def rate_limit(
 rate_limit_suggest = rate_limit("suggest", max_requests=60, window_seconds=60)
 rate_limit_lookup = rate_limit("lookup", max_requests=20, window_seconds=60)
 rate_limit_stt = rate_limit("stt", max_requests=10, window_seconds=60)
+rate_limit_auth = rate_limit("auth", max_requests=15, window_seconds=60)
+rate_limit_report = rate_limit("report", max_requests=10, window_seconds=60)
