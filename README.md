@@ -89,7 +89,7 @@ pnpm audit:lighthouse
 
 ## Triển khai Production (`P5-T4`)
 
-Dự án đã sẵn sàng tệp cấu hình cho CI ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)) và PaaS ([`render.yaml`](./render.yaml), [`railway.toml`](./railway.toml)):
+Dự án đã sẵn sàng tệp cấu hình cho CI ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)) và PaaS ([`render.yaml`](./render.yaml), [`apps/api/railway.toml`](./apps/api/railway.toml)):
 
 1. **Managed PostgreSQL 16 & Redis:** Tạo PostgreSQL 16 (hỗ trợ extension `unaccent` và `pg_trgm`) cùng Managed Redis trên Railway / Render / Fly.io.
 2. **Backend (`apps/api`):** Deploy từ [`apps/api/Dockerfile`](./apps/api/Dockerfile) (tự chạy `alembic upgrade head` và lắng nghe `$PORT`). Nạp các biến môi trường `DATABASE_URL`, `REDIS_URL`, `AI_PROVIDER=gemini`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `ALLOWED_ORIGINS`, `RATE_LIMIT_ENABLED=true`. Sau lần deploy đầu, chạy một lần:
