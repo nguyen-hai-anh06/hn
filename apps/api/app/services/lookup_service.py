@@ -675,7 +675,7 @@ class AnimalLookupService:
         safe_limit = max(1, min(limit, 12))
         cache_key = f"hn:featured:vn:{safe_limit}"
         cached = await get_json(redis, cache_key)
-        if isinstance(cached, dict):
+        if isinstance(cached, dict) and cached.get("items"):
             return FeaturedAnimalsResponse.model_validate(cached)
 
         stmt = (
@@ -704,7 +704,8 @@ class AnimalLookupService:
             for a in animals
         ]
         response = FeaturedAnimalsResponse(items=items)
-        await set_json(redis, cache_key, response.model_dump(), FEATURED_TTL_SECONDS)
+        if items:
+            await set_json(redis, cache_key, response.model_dump(), FEATURED_TTL_SECONDS)
         return response
 
     async def get_random_animal(
