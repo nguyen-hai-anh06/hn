@@ -2,6 +2,7 @@ services:
   - type: web
     name: hn-api
     runtime: docker
+    plan: free
     dockerfilePath: ./apps/api/Dockerfile
     dockerContext: ./apps/api
     healthCheckPath: /api/v1/health
@@ -11,7 +12,7 @@ services:
       - key: AI_PROVIDER
         value: gemini
       - key: GEMINI_MODEL
-        value: gemini-2.5-flash
+        value: gemini-3.5-flash-lite
       - key: GEMINI_API_KEY
         sync: false
       - key: UNSPLASH_ACCESS_KEY
@@ -32,10 +33,12 @@ services:
 
   - type: keyvalue
     name: hn-redis
+    plan: free
     ipAllowList: []
 
 databases:
   - name: hn-postgres
+    plan: free
     databaseName: hn_db
     user: hn
     postgresMajorVersion: "16"
