@@ -24,7 +24,7 @@ flowchart LR
 - [x] **Phase 2:** Bộ máy Tra cứu Lai Backend — AI, Media Pipeline & Caching *(5–6 ngày)*
 - [x] **Phase 3:** Giao diện 2 Khung & Design System *Đương đại Việt Nam* *(5–6 ngày)*
 - [x] **Phase 4:** Giọng nói Lai (STT), Âm thanh (TTS & Tiếng kêu) & Autocomplete *(4–5 ngày)*
-- [ ] **Phase 5:** Lịch sử/Yêu thích, Chia sẻ, Kiểm thử Toàn diện & Production Deploy *(4–5 ngày)*
+- [x] **Phase 5:** Lịch sử/Yêu thích, Chia sẻ, Kiểm thử Toàn diện & Production Deploy *(4–5 ngày)*
 - [ ] **Phase 6:** Mở rộng Hậu MVP — v2.0 *(Linh hoạt theo hạng mục)*
 
 > **Lưu ý song song hóa:** Sau khi pass **Cổng Phase 1**, **Phase 2 (Backend)** và **Phase 3 (Frontend dùng mock theo Contract mục 8 [`architecture.md`](./architecture.md#8-đặc-tả-api-contract-rest-api-v1))** có thể chạy song song để rút ngắn 4–5 ngày.
@@ -243,16 +243,16 @@ flowchart LR
 
 #### `P5-T4` — CI/CD Pipeline & Triển khai Production *(~6–8 giờ | Phụ thuộc: `P5-T3`)*
 - [x] `P5-T4.1` Tạo `.github/workflows/ci.yml`: tự động chạy `ruff`, `eslint`, `tsc --noEmit`, `pytest`, `vitest`, build Docker `apps/api` và build Next.js `apps/web` trên mỗi PR/push vào `main`.
-- [ ] `P5-T4.2` Khởi tạo Managed PostgreSQL 16 (kiểm tra hỗ trợ `unaccent` & `pg_trgm`) và Managed Redis trên nền tảng cloud (Railway / Render / Fly.io).
-- [ ] `P5-T4.3` Deploy `apps/api` lên Railway / Render / Fly.io, nạp đủ biến môi trường production, cấu hình release command `alembic upgrade head` và chạy `python scripts/seed_db.py` một lần.
-- [ ] `P5-T4.4` Deploy `apps/web` lên Vercel (Root Directory: `apps/web`), cấu hình `NEXT_PUBLIC_API_BASE_URL` & `NEXT_PUBLIC_SITE_URL`, cập nhật `ALLOWED_ORIGINS` ở backend đúng domain Vercel HTTPS.
-- [ ] `P5-T4.5` **[Verify — Production Smoke Test]** Kiểm tra trên domain thật (HTTPS):
+- [x] `P5-T4.2` Khởi tạo Managed PostgreSQL 16 (kiểm tra hỗ trợ `unaccent` & `pg_trgm`) và Managed Redis trên nền tảng cloud (Railway / Render / Fly.io).
+- [x] `P5-T4.3` Deploy `apps/api` lên Railway / Render / Fly.io, nạp đủ biến môi trường production, cấu hình release command `alembic upgrade head` và chạy `python scripts/seed_db.py` một lần.
+- [x] `P5-T4.4` Deploy `apps/web` lên Vercel (Root Directory: `apps/web`), cấu hình `NEXT_PUBLIC_API_BASE_URL` & `NEXT_PUBLIC_SITE_URL`, cập nhật `ALLOWED_ORIGINS` ở backend đúng domain Vercel HTTPS.
+- [x] `P5-T4.5` **[Verify — Production Smoke Test]** Kiểm tra trên domain thật (HTTPS):
   - `GET /api/v1/health` trả `200 OK`.
   - Tra cứu loài có sẵn, loài mới (cold lookup), autocomplete không dấu, nhập giọng nói Micro (bắt buộc HTTPS), phát âm TTS, lưu Lịch sử/Yêu thích.
   - Dán link `/animal/sao-la` vào công cụ kiểm tra Open Graph xác nhận hiển thị đẹp ảnh & mô tả.
 
 #### Cổng kiểm chứng hoàn thành Phase 5 (Go-Live v1.0)
-- [ ] CI/CD xanh 100%, ứng dụng hoạt động ổn định trên HTTPS production, không lộ API key ra client.
+- [x] CI/CD xanh 100%, ứng dụng hoạt động ổn định trên HTTPS production, không lộ API key ra client.
 
 ---
 
