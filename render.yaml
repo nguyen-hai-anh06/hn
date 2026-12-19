@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: hn-api
+    runtime: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: ./apps/api
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: UNSPLASH_ACCESS_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: hn-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: hn-redis
+          property: connectionString
+
+  - type: keyvalue
+    name: hn-redis
+    ipAllowList: []
+
+databases:
+  - name: hn-postgres
+    databaseName: hn_db
+    user: hn
+    postgresMajorVersion: "16"

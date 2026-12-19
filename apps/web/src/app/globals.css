@@ -1,0 +1,178 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-lora), ui-serif, Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+:root {
+  --bg-canvas: #faf6ee;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f2ebe0;
+  --bg-hover: #eae0d0;
+  --border-default: #e4dac9;
+  --border-strong: #cfc1aa;
+  --text-primary: #1e1b18;
+  --text-secondary: #5e564c;
+  --text-muted: #6e655a;
+
+  --accent-primary: #c83e2b;
+  --accent-primary-hover: #a93120;
+  --accent-primary-soft: #fcece9;
+  --accent-primary-text: #a93120;
+  --accent-primary-solid: #c83e2b;
+  --accent-primary-solid-hover: #a93120;
+  --accent-secondary: #1f6e5c;
+  --accent-secondary-soft: #e6f3ef;
+  --accent-secondary-text: #17594a;
+  --accent-gold: #b88224;
+  --accent-gold-soft: #fbf3e1;
+  --accent-gold-text: #85580f;
+
+  --badge-endemic-bg: #e6f3ef;
+  --badge-endemic-text: #17594a;
+  --badge-redbook-bg: #fdeceb;
+  --badge-redbook-text: #a8281d;
+  --badge-extinct-bg: #f4ecdd;
+  --badge-extinct-text: #7c5318;
+  --badge-myth-bg: #f3ecf8;
+  --badge-myth-text: #663487;
+  --badge-region-bg: #f2ebe0;
+  --badge-region-text: #4a4238;
+}
+
+.dark {
+  --bg-canvas: #141210;
+  --bg-surface: #1d1a17;
+  --bg-subtle: #28231e;
+  --bg-hover: #332c26;
+  --border-default: #342e27;
+  --border-strong: #4a4137;
+  --text-primary: #f4efe6;
+  --text-secondary: #b5aa99;
+  --text-muted: #9a8f80;
+
+  --accent-primary: #e25845;
+  --accent-primary-hover: #ec6d5b;
+  --accent-primary-soft: #3a1e1a;
+  --accent-primary-text: #f38b7d;
+  --accent-primary-solid: #c83e2b;
+  --accent-primary-solid-hover: #b23524;
+  --accent-secondary: #38a38a;
+  --accent-secondary-soft: #16312b;
+  --accent-secondary-text: #5cc7ac;
+  --accent-gold: #e0b052;
+  --accent-gold-soft: #332917;
+  --accent-gold-text: #e0b052;
+
+  --badge-endemic-bg: #16312b;
+  --badge-endemic-text: #6ad0b8;
+  --badge-redbook-bg: #3d1a18;
+  --badge-redbook-text: #f58b82;
+  --badge-extinct-bg: #332818;
+  --badge-extinct-text: #e4bc74;
+  --badge-myth-bg: #2d1e38;
+  --badge-myth-text: #d2a8f0;
+  --badge-region-bg: #2b251f;
+  --badge-region-text: #d4c9b8;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  transition:
+    background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+@keyframes hn-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.hn-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--bg-subtle) 25%,
+    var(--bg-hover) 50%,
+    var(--bg-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: hn-shimmer 1.5s infinite linear;
+}
+
+@keyframes hn-fade-in {
+  from {
+    opacity: 0.96;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hn-fade-in {
+  animation: hn-fade-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes hn-mic-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.hn-mic-ring {
+  animation: hn-mic-ring 1.3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes hn-eq-bounce {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.hn-eq-bar {
+  transform-origin: bottom;
+  animation: hn-eq-bounce 0.75s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  body,
+  .hn-fade-in,
+  .hn-skeleton,
+  .hn-mic-ring,
+  .hn-eq-bar {
+    animation: none !important;
+    transition: none !important;
+  }
+}
